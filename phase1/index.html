@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slotwise — Appointment Booking — Phase 1</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f5f8;color:#171a21;line-height:1.45}
+[data-theme=dark]body{background:#14161a;color:#eef0f4}header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:18px 22px;background:#fff;border-bottom:1px solid #dfe3ea}
+[data-theme=dark]header,[data-theme=dark].card{background:#1d2026;border-color:#343945}h1{margin:0;font-size:24px}.sub{color:#5b6472;margin:4px 0 0}[data-theme=dark].sub{color:#aab2c0}
+main{max-width:1180px;margin:auto;padding:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.card{background:#fff;border:1px solid #dfe3ea;border-radius:14px;padding:16px}
+button,select,input,textarea{font:inherit;padding:9px 11px;border:1px solid #c8cfdb;border-radius:9px;background:#fff;color:#171a21}button{background:#171a21;color:#fff;cursor:pointer;border-color:#171a21}
+button.secondary{background:#fff;color:#171a21}button:disabled{opacity:.45;cursor:not-allowed}label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1}.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#e8ebf1;font-size:12px;font-weight:700}
+.badge.bad{background:#fde3e3;color:#8a1f1f}.badge.good{background:#dff2e4;color:#14532d}.badge.warn{background:#fff0c2;color:#6b4e00}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #e3e7ee}.muted{color:#667085;font-size:14px}.stat{font-size:30px;font-weight:800}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.task{border:1px solid #dfe3ea;border-radius:11px;padding:12px;margin:10px 0;background:#fbfbfc}[data-theme=dark].task{background:#23262e}
+.bar-row{display:grid;grid-template-columns:110px 1fr 90px;gap:10px;align-items:center;margin:6px 0}.bar{height:16px;background:#2d6a58;border-radius:4px;min-width:2px}.bar.anom{background:#b42318}
+:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}.empty{padding:22px;text-align:center;color:#667085}footer{padding:20px;text-align:center;color:#667085;font-size:13px}
+</style></head><body>
+<header><div><h1>Slotwise — Appointment Booking</h1><p class="sub">Make a good time, at the right time.</p><p class="sub" id="demo-note"></p></div>
+<div class="row" style="min-width:300px"><div><label for="lang">Language / Bhasha</label><select id="lang"><option value="en">English</option><option value="hi">Hindi</option><option value="ar">Arabic (RTL)</option></select></div>
+<div><label for="theme">Theme</label><select id="theme"><option value="system">System</option><option value="light">Day</option><option value="dark">Dark</option></select></div>
+<div><button class="secondary" id="reset">Reset demo</button></div></div></header>
+<main><section class="grid" id="stats"></section>
+<section class="grid" style="margin-top:14px"><form class="card" id="form"><h2>New booking</h2>
+<label>Service</label><select id="service"><option>Consultation · 30 min</option><option>Design review · 60 min</option><option>Coaching · 45 min</option></select>
+<label>Guest name</label><input id="guest" required placeholder="e.g. Demo Guest">
+<div class="row"><div><label>Date</label><input id="date" type="date" required></div><div><label>Start</label><input id="time" type="time" required value="10:00"></div></div>
+<label>Timezone (display context)</label><select id="tz"><option>Asia/Dubai</option><option>Asia/Kolkata</option><option>Europe/London</option><option>America/New_York</option></select>
+<p id="msg" role="alert"></p><button>Book appointment</button></form>
+<div class="card"><h2>Bookings</h2><div class="row"><div><label>Filter service</label><select id="fsvc"><option value="">All services</option></select></div>
+<div><label>Status</label><select id="fstatus"><option value="">All</option><option>confirmed</option><option>cancelled</option></select></div></div><div id="list"></div></div></section></main><footer>Self-contained Phase 1 prototype. No network, no real data. State: browser localStorage.</footer>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function store(k,seed){try{const v=localStorage.getItem(k);if(v)return JSON.parse(v)}catch(e){} return structuredClone(seed)}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+const I18N={en:{demo:'Phase 1 local demo · dummy data only',reset:'Reset demo',lang:'Language',theme:'Theme'},hi:{demo:'Phase 1 local demo · sirf dummy data',reset:'Demo reset karein',lang:'Bhasha',theme:'Theme'},ar:{demo:'عرض محلي للمرحلة 1 · بيانات تجريبية فقط',reset:'إعادة تعيين',lang:'اللغة',theme:'المظهر'}};
+function applyPrefs(){const l=$('#lang').value,t=$('#theme').value;document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
+ document.documentElement.dataset.theme=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;
+ $('#demo-note').textContent=I18N[l].demo;$('#reset').textContent=I18N[l].reset;localStorage.setItem('p1-lang',l);localStorage.setItem('p1-theme',t)}
+$('#lang').value=localStorage.getItem('p1-lang')||'en';$('#theme').value=localStorage.getItem('p1-theme')||'system';
+$('#lang').onchange=applyPrefs;$('#theme').onchange=applyPrefs;applyPrefs();
+
+$('#reset').onclick=()=>{localStorage.removeItem('p1-slotwise');location.reload()};
+
+const KEY='p1-slotwise';const dur={'Consultation · 30 min':30,'Design review · 60 min':60,'Coaching · 45 min':45};
+let data=store(KEY,[{id:1,service:'Consultation · 30 min',guest:'Demo Guest A',date:new Date().toISOString().slice(0,10),time:'09:00',tz:'Asia/Dubai',status:'confirmed'},
+{id:2,service:'Design review · 60 min',guest:'Demo Guest B',date:new Date().toISOString().slice(0,10),time:'11:00',tz:'Asia/Kolkata',status:'confirmed'}]);
+$('#date').value=new Date().toISOString().slice(0,10);
+Object.keys(dur).forEach(s=>$('#fsvc').insertAdjacentHTML('beforeend',`<option>${s}</option>`));
+const mins=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+function render(){save(KEY,data);const today=new Date().toISOString().slice(0,10);
+ $('#stats').innerHTML=[['Today',data.filter(x=>x.date===today&&x.status==='confirmed').length],['Confirmed',data.filter(x=>x.status==='confirmed').length],['Cancelled',data.filter(x=>x.status==='cancelled').length]]
+ .map(([k,v])=>`<div class="card"><div class="stat">${v}</div><div class="muted">${k}</div></div>`).join('');
+ const rows=data.filter(x=>(!$('#fsvc').value||x.service===$('#fsvc').value)&&(!$('#fstatus').value||x.status===$('#fstatus').value))
+ .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ $('#list').innerHTML=rows.length?rows.map(x=>`<div class="task"><b>${esc(x.guest)}</b> <span class="badge ${x.status==='confirmed'?'good':''}">${x.status}</span><br>
+ <span class="muted">${esc(x.service)} · ${x.date} ${x.time} (${esc(x.tz)})</span>
+ ${x.status==='confirmed'?`<br><button class="secondary" data-cancel="${x.id}">Cancel booking</button>`:''}</div>`).join('')
+ :'<div class="empty">No bookings match. Clear a filter or create a booking on the left.</div>';
+ $$('[data-cancel]').forEach(b=>b.onclick=()=>{data.find(x=>x.id==b.dataset.cancel).status='cancelled';render()})}
+$('#fsvc').onchange=render;$('#fstatus').onchange=render;
+$('#form').onsubmit=e=>{e.preventDefault();const s=$('#service').value,st=mins($('#time').value),en=st+dur[s];
+ const clash=data.find(x=>x.status==='confirmed'&&x.date===$('#date').value&&st<mins(x.time)+dur[x.service]&&mins(x.time)<en);
+ if(clash){$('#msg').textContent=`That time overlaps ${clash.guest} (${clash.time}). Pick a start after that booking ends.`;return}
+ $('#msg').textContent='Booked.';data.push({id:Date.now(),service:s,guest:$('#guest').value.trim(),date:$('#date').value,time:$('#time').value,tz:$('#tz').value,status:'confirmed'});e.target.reset();$('#date').value=new Date().toISOString().slice(0,10);render()};
+render();
+</script></body></html>
